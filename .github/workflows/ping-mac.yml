@@ -1,0 +1,11 @@
+name: Ping Mac
+on: workflow_dispatch
+jobs:
+  p:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-14, macos-13]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: echo "hello from ${{ matrix.os }}" && sw_vers
