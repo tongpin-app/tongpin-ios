@@ -1,0 +1,72 @@
+name: iOS Check
+
+# 只用来自检 iOS 端能不能编过：不需要签名、不需要证书。
+# 绿色 = Swift 代码和 WebRTC 依赖都对；红色 = 日志里有精确到行的报错。
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "ios-native/**"
+      - ".github/workflows/ios-check.yml"
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode 版本
+        run: xcodebuild -version
+
+      - name: 安装 XcodeGen
+        run: brew install xcodegen
+
+      - name: 生成工程
+        working-directory: ios-native
+        run: xcodegen generate
+
+      - name: 拉取 WebRTC 依赖
+        working-directory: ios-native
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project Tongpin.xcodeproj -scheme Tongpin | tail -n 30
+
+      - name: 编译（模拟器 · 不签名）
+        working-directory: ios-native
+        run: |
+          set -o pipefail
+          xcodebuild -project Tongpin.xcodeproj -scheme Tongpin \
+            -sdk iphonesimulator -configuration Debug \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -n 120
+
+      - name: 打包未签名 ipa
+        if: success()
+        working-directory: ios-native
+        run: |
+          set -o pipefail
+          xcodebuild -project Tongpin.xcodeproj -scheme Tongpin \
+            -sdk iphoneos -configuration Release \
+            -archivePath build/Tongpin.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive || true
+          APP=$(find build/Tongpin.xcarchive/Products/Applications -maxdepth 1 -name "*.app" 2>/dev/null | head -n 1)
+          if [ -n "$APP" ]; then
+            rm -rf build/Payload && mkdir -p build/Payload
+            cp -R "$APP" build/Payload/
+            (cd build && zip -qr Tongpin-unsigned.ipa Payload)
+            echo "ipa 大小: $(du -h build/Tongpin-unsigned.ipa | cut -f1)"
+          else
+            echo "::warning::设备版没产出 .app（模拟器那步绿了就说明代码没问题）"
+          fi
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tongpin-iOS
+          if-no-files-found: warn
+          path: |
+            ios-native/build/Tongpin-unsigned.ipa
+            ios-native/build/Build/Products/Debug-iphonesimulator/*.app

@@ -1,0 +1,54 @@
+name: Tongpin
+options:
+  bundleIdPrefix: com.tongpin
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    MARKETING_VERSION: "1.6.0"
+    CURRENT_PROJECT_VERSION: "7"
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    TARGETED_DEVICE_FAMILY: "1"
+
+packages:
+  WebRTC:
+    url: https://github.com/stasel/WebRTC
+    from: 125.0.0
+
+targets:
+  Tongpin:
+    type: application
+    platform: iOS
+    sources:
+      - path: Tongpin
+        excludes:
+          - "Info.plist"
+    dependencies:
+      - package: WebRTC
+        product: WebRTC
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tongpin.app
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: Tongpin/Info.plist
+      properties:
+        CFBundleDisplayName: 同频
+        CFBundleShortVersionString: "1.6.0"
+        CFBundleVersion: "7"
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Light
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSMicrophoneUsageDescription: 按住录音键发语音、或打语音/视频通话时才会用到麦克风，声音只发给配对的对方。
+        NSCameraUsageDescription: 只有视频通话时才会打开摄像头，画面点对点直接传给对方，不经过服务器。
+        NSPhotoLibraryUsageDescription: 从相册挑照片或视频发给对方时才会读取你选中的那几个。
+        NSLocationWhenInUseUsageDescription: 同频需要你的位置，用来和对方互相查看，并在进出常去地点时自动报备。
+        NSLocationAlwaysAndWhenInUseUsageDescription: 同频需要在后台持续获取位置，才能让对方随时看到你在哪、是否安全到家。
+        UIBackgroundModes:
+          - location
+
+
